@@ -4,6 +4,8 @@ import com.riquelmemr.simpletweet.dto.request.CreateCommentRequest;
 import com.riquelmemr.simpletweet.dto.response.CommentResponse;
 import com.riquelmemr.simpletweet.facade.CommentFacade;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -47,8 +49,8 @@ public class CommentController extends BaseController {
     @GetMapping("/{tweetId}/comments")
     public ResponseEntity<List<CommentResponse>> getCommentsByTweet(
             @PathVariable final Long tweetId,
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "pageSize", defaultValue = "50") int pageSize
+            @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
+            @RequestParam(value = "pageSize", defaultValue = "50") @Min(1) @Max(100) int pageSize
     ) {
         List<CommentResponse> commentResponses = commentFacade.getCommentsByTweet(tweetId, page, pageSize);
         return handleResponse(HttpStatus.OK, commentResponses);

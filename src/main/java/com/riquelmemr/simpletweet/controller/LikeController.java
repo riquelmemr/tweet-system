@@ -2,6 +2,8 @@ package com.riquelmemr.simpletweet.controller;
 
 import com.riquelmemr.simpletweet.dto.response.LikeDetailResponse;
 import com.riquelmemr.simpletweet.facade.LikeFacade;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -33,8 +35,8 @@ public class LikeController extends BaseController {
     @GetMapping("/{tweetId}/likes")
     public ResponseEntity<List<LikeDetailResponse>> getLikesByTweet(
             @PathVariable final Long tweetId,
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "pageSize", defaultValue = "50") int pageSize
+            @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
+            @RequestParam(value = "pageSize", defaultValue = "50") @Min(1) @Max(100) int pageSize
     ) {
         List<LikeDetailResponse> likes = likeFacade.getLikesByTweet(tweetId, page, pageSize);
         return handleResponse(HttpStatus.OK, likes);

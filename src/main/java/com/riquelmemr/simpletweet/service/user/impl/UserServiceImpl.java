@@ -35,14 +35,9 @@ class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void create(User user) {
-        User userAlreadyExists = findByUsername(user.getUsername());
-        Role basicRole = roleRepository.findByName(RoleEnum.BASIC.name().toUpperCase());
+        validateUsernameIsAvailable(user.getUsername());
 
-        if (Objects.nonNull(userAlreadyExists)) {
-            log.warn("User [{}] already exists", user.getUsername());
-            throw new EntityAlreadyExistsException("User already exists by username.");
-        }
-
+        Role basicRole = roleRepository.findByName(RoleEnum.BASIC.name());
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setRoles(Set.of(basicRole));
         userRepository.save(user);
@@ -56,15 +51,15 @@ class UserServiceImpl implements UserService {
         User requester = extractUserFromToken(token);
         User owner = findById(ownerId);
 
-        boolean isAdmin = requester.getRoles()
-                .stream()
-                .anyMatch(role -> role.getName().equals(RoleEnum.ADMIN.name()));
-
         boolean isOwner = owner.getPk().equals(requester.getPk());
 
-        if (!isOwner && !isAdmin) {
+        if (!isOwner && !requester.isAdmin()) {
             log.warn("User [{}] is not allowed to update user [{}]", requester.getPk(), ownerId);
             throw new ResourceNotAllowedException("You do not have permission to update this user.");
+        }
+
+        if (Objects.nonNull(request.username()) && !request.username().equals(owner.getUsername())) {
+            validateUsernameIsAvailable(request.username());
         }
 
         updateUserData(request, owner);
@@ -96,6 +91,13 @@ class UserServiceImpl implements UserService {
     public User extractUserFromToken(JwtAuthenticationToken token) {
         String userId = jwtUtils.getIdByToken(token);
         return findById(Long.parseLong(userId));
+    }
+
+    private void validateUsernameIsAvailable(String username) {
+        if (userRepository.existsByUsername(username)) {
+            log.warn("User [{}] already exists", username);
+            throw new EntityAlreadyExistsException("User already exists by username.");
+        }
     }
 
     private void updateUserData(UpdateUserRequest request, User owner) {
