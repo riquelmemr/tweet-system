@@ -6,6 +6,8 @@ import com.riquelmemr.simpletweet.dto.response.FeedResponse;
 import com.riquelmemr.simpletweet.dto.response.TweetDetailResponse;
 import com.riquelmemr.simpletweet.facade.TweetFacade;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -60,8 +62,8 @@ public class TweetController extends BaseController {
 
     @GetMapping("/feed")
     public ResponseEntity<FeedResponse> getFeed(
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "pageSize", defaultValue = "10") int pageSize
+            @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
+            @RequestParam(value = "pageSize", defaultValue = "10") @Min(1) @Max(100) int pageSize
     ) {
         FeedResponse feed = tweetFacade.getFeed(page, pageSize);
         return handleResponse(HttpStatus.OK, feed);

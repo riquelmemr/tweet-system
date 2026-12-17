@@ -1,6 +1,7 @@
 package com.riquelmemr.simpletweet.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.riquelmemr.simpletweet.enums.RoleEnum;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +12,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -95,5 +97,11 @@ public class User extends Item {
 
     public void setBio(String bio) {
         this.bio = bio;
+    }
+
+    @JsonIgnore
+    public boolean isAdmin() {
+        return Objects.nonNull(roles) && roles.stream()
+                .anyMatch(role -> RoleEnum.ADMIN.name().equals(role.getName()));
     }
 }

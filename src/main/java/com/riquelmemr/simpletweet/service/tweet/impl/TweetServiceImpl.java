@@ -1,7 +1,6 @@
 package com.riquelmemr.simpletweet.service.tweet.impl;
 
 import com.riquelmemr.simpletweet.dto.request.UpdateTweetRequest;
-import com.riquelmemr.simpletweet.enums.RoleEnum;
 import com.riquelmemr.simpletweet.exceptions.EntityNotFoundException;
 import com.riquelmemr.simpletweet.exceptions.ResourceNotAllowedException;
 import com.riquelmemr.simpletweet.model.Tweet;
@@ -73,12 +72,9 @@ class TweetServiceImpl implements TweetService {
     }
 
     private void validatePermission(User user, Tweet tweet, String action) {
-        boolean isAdmin = user.getRoles().stream()
-                .anyMatch(role -> role.getName().equals(RoleEnum.ADMIN.name()));
-
         boolean isOwner = tweet.getAuthor().getPk().equals(user.getPk());
 
-        if (!isAdmin && !isOwner) {
+        if (!isOwner && !user.isAdmin()) {
             log.warn("User [{}] is not allowed to [{}] tweet [{}]", user.getPk(), action, tweet.getPk());
             throw new ResourceNotAllowedException("You do not have permission to " + action + " this tweet.");
         }

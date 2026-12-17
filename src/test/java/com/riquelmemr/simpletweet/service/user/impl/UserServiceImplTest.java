@@ -89,8 +89,8 @@ class UserServiceImplTest {
     @Test
     void shouldCreateUserSuccessfully() {
         // Arrange
-        when(userRepository.findByUsername("john")).thenReturn(Optional.empty());
-        when(roleRepository.findByName(RoleEnum.BASIC.name().toUpperCase())).thenReturn(basicRole);
+        when(userRepository.existsByUsername("john")).thenReturn(false);
+        when(roleRepository.findByName(RoleEnum.BASIC.name())).thenReturn(basicRole);
         when(passwordEncoder.encode("123456")).thenReturn("encodedPassword");
 
         // Act
@@ -105,7 +105,7 @@ class UserServiceImplTest {
     @Test
     void shouldThrowExceptionWhenUserAlreadyExists() {
         // Arrange
-        when(userRepository.findByUsername("john")).thenReturn(Optional.of(new User()));
+        when(userRepository.existsByUsername("john")).thenReturn(true);
 
         // Act & Assert
         EntityAlreadyExistsException exception = assertThrows(
@@ -114,6 +114,7 @@ class UserServiceImplTest {
         );
 
         assertEquals("User already exists by username.", exception.getMessage());
+        verify(roleRepository, never()).findByName(any());
         verify(userRepository, never()).save(any());
     }
 
@@ -169,6 +170,65 @@ class UserServiceImplTest {
                 () -> userService.update(2L, request, token));
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenUpdatingToUsernameAlreadyTaken() {
+        // Arrange
+        requester.setPk(2L);
+
+        doReturn(requester).when(userService).extractUserFromToken(token);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(owner));
+        when(userRepository.existsByUsername("taken")).thenReturn(true);
+
+        UpdateUserRequest request = new UpdateUserRequest("taken", null, null, null);
+
+        // Act & Assert
+        EntityAlreadyExistsException exception = assertThrows(
+                EntityAlreadyExistsException.class,
+                () -> userService.update(2L, request, token)
+        );
+
+        assertEquals("User already exists by username.", exception.getMessage());
+        assertEquals("owner", owner.getUsername());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldUpdateUsernameWhenAvailable() {
+        // Arrange
+        requester.setPk(2L);
+
+        doReturn(requester).when(userService).extractUserFromToken(token);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(owner));
+        when(userRepository.existsByUsername("available")).thenReturn(false);
+
+        UpdateUserRequest request = new UpdateUserRequest("available", null, null, null);
+
+        // Act
+        User userUpdated = userService.update(2L, request, token);
+
+        // Assert
+        assertEquals("available", userUpdated.getUsername());
+        verify(userRepository).save(owner);
+    }
+
+    @Test
+    void shouldNotCheckAvailabilityWhenUsernameIsUnchanged() {
+        // Arrange
+        requester.setPk(2L);
+
+        doReturn(requester).when(userService).extractUserFromToken(token);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(owner));
+
+        UpdateUserRequest request = new UpdateUserRequest("owner", null, null, null);
+
+        // Act
+        userService.update(2L, request, token);
+
+        // Assert
+        verify(userRepository, never()).existsByUsername(any());
+        verify(userRepository).save(owner);
     }
 
     @Test

@@ -185,6 +185,7 @@ Os corpos das requisições são validados com Bean Validation:
 | Atualização de usuário | `email`, se informado, precisa ser válido |
 | Login | `username` e `password` obrigatórios |
 | Tweet e comentário | `content` obrigatório |
+| Paginação | `page` maior ou igual a 0, `pageSize` entre 1 e 100 |
 
 Todo erro, incluindo os do framework (JSON malformado, método não suportado, parâmetro com tipo inválido), é devolvido no mesmo formato:
 
@@ -199,7 +200,7 @@ Todo erro, incluindo os do framework (JSON malformado, método não suportado, p
 
 | Status | Quando |
 |---|---|
-| `400` | Corpo inválido, credenciais inválidas ou usuário já existente |
+| `400` | Corpo ou paginação inválidos, credenciais inválidas ou username já em uso (no cadastro ou na atualização) |
 | `401` | Token ausente, inválido ou expirado |
 | `403` | Usuário sem permissão sobre o recurso |
 | `404` | Recurso não encontrado |
